@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FFF8F0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PiggyBank" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>PiggyBank 🐷</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --emma: #FF6B9D;
+      --emma-light: #FFF0F5;
+      --emma-mid: #FFD6E7;
+      --liam: #4ECDC4;
+      --liam-light: #F0FFFE;
+      --liam-mid: #C8F5F2;
+      --bg: #FFF8F0;
+      --surface: #FFFFFF;
+      --text: #2D2D2D;
+      --text-muted: #9A9A9A;
+      --border: #F0EDE8;
+      --radius: 18px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+      --font: 'Nunito', sans-serif;
+      --display: 'Baloo 2', cursive;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      overflow-x: hidden;
+    }
+
+    /* ── LAYOUT ── */
+    #app { max-width: 430px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; position: relative; }
+
+    .page { display: none; flex: 1; overflow-y: auto; padding: 20px 18px 100px; animation: fadeUp .25s ease; }
+    .page.active { display: block; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ── TAB BAR ── */
+    .tab-bar {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 430px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+    }
+    .tab {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      padding: 10px 0 8px; gap: 3px; cursor: pointer; border: none; background: none;
+      color: var(--text-muted); font-family: var(--font); font-size: 10px; font-weight: 700;
+      transition: color .2s; letter-spacing: 0.3px; text-transform: uppercase;
+    }
+    .tab .tab-icon { font-size: 22px; transition: transform .2s; }
+    .tab.active { color: var(--text); }
+    .tab.active .tab-icon { transform: scale(1.15); }
+
+    /* ── KID SWITCHER ── */
+    .kid-switcher { display: flex; gap: 10px; margin-bottom: 20px; }
+    .kid-btn {
+      flex: 1; padding: 12px; border-radius: 14px; border: 2px solid var(--border);
+      background: var(--surface); font-family: var(--font); font-size: 14px; font-weight: 800;
+      color: var(--text-muted); cursor: pointer; transition: all .2s; display: flex;
+      align-items: center; justify-content: center; gap: 6px;
+    }
+    .kid-btn[data-kid="0"].active { border-color: var(--emma); color: var(--emma); background: var(--emma-light); }
+    .kid-btn[data-kid="1"].active { border-color: var(--liam); color: var(--liam); background: var(--liam-light); }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 20px; padding-top: 8px; }
+    .page-header h1 { font-family: 'Baloo 2', cursive; font-size: 28px; color: var(--text); line-height: 1.1; }
+    .page-header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; font-weight: 600; }
+
+    /* ── BALANCE CARD ── */
+    .balance-card {
+      border-radius: 24px; padding: 28px 24px; margin-bottom: 18px;
+      text-align: center; position: relative; overflow: hidden;
+      transition: background .3s;
+    }
+    .balance-card.emma { background: linear-gradient(135deg, var(--emma) 0%, #FF8FAC 100%); }
+    .balance-card.liam { background: linear-gradient(135deg, #3BBFB6 0%, var(--liam) 100%); }
+    .balance-card::before {
+      content: ''; position: absolute; top: -30px; right: -30px;
+      width: 140px; height: 140px; border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+    }
+    .balance-card::after {
+      content: ''; position: absolute; bottom: -40px; left: -20px;
+      width: 100px; height: 100px; border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+    }
+    .balance-piggy { font-size: 52px; margin-bottom: 6px; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15)); }
+    .balance-label { font-size: 13px; color: rgba(255,255,255,0.8); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .balance-amount { font-family: 'Baloo 2', cursive; font-size: 46px; color: #fff; line-height: 1; font-weight: 800; }
+    .balance-name { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 6px; font-weight: 700; }
+
+    /* ── ACTION BUTTONS ── */
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+    .action-btn {
+      padding: 16px 12px; border-radius: var(--radius); border: none; cursor: pointer;
+      font-family: var(--font); font-size: 14px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn .btn-icon { font-size: 24px; }
+    .action-btn.add-btn { background: var(--emma-light); color: var(--emma); }
+    .action-btn.add-btn.liam-theme { background: var(--liam-light); color: var(--liam); }
+    .action-btn.withdraw-btn { background: #F5F5F5; color: #666; }
+
+    /* ── SECTION ── */
+    .section-title { font-size: 11px; font-weight: 900; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 12px; }
+
+    /* ── GOAL CARD ── */
+    .goal-card {
+      background: var(--surface); border-radius: var(--radius); padding: 16px;
+      margin-bottom: 10px; border: 1.5px solid var(--border); box-shadow: var(--shadow);
+    }
+    .goal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+    .goal-name { font-size: 16px; font-weight: 800; color: var(--text); }
+    .goal-delete { background: none; border: none; font-size: 16px; color: #ddd; cursor: pointer; padding: 0 0 0 8px; }
+    .goal-meta { font-size: 12px; color: var(--text-muted); font-weight: 700; margin-bottom: 10px; }
+    .progress-track { height: 10px; border-radius: 5px; background: #F0EDE8; overflow: hidden; margin-bottom: 6px; }
+    .progress-fill { height: 100%; border-radius: 5px; transition: width .5s cubic-bezier(.34,1.56,.64,1); }
+    .progress-fill.emma { background: linear-gradient(90deg, var(--emma), #FF8FAC); }
+    .progress-fill.liam { background: linear-gradient(90deg, #3BBFB6, var(--liam)); }
+    .goal-footer { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-weight: 700; }
+    .goal-complete { color: #52B788; font-weight: 900; }
+
+    /* ── CHORE CARD ── */
+    .chore-card {
+      background: var(--surface); border-radius: var(--radius); padding: 14px 16px;
+      margin-bottom: 10px; border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .chore-card.done { opacity: 0.55; }
+    .chore-info { flex: 1; }
+    .chore-name { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+    .chore-name.done { text-decoration: line-through; color: var(--text-muted); }
+    .chore-reward { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+    .chore-done-btn {
+      padding: 8px 14px; border-radius: 10px; border: 2px solid var(--border);
+      background: #F5F5F5; font-family: var(--font); font-size: 12px; font-weight: 800;
+      cursor: pointer; color: #888; white-space: nowrap; transition: all .2s;
+    }
+    .chore-done-btn.completed { background: #E8F8EF; border-color: #52B788; color: #52B788; }
+
+    /* ── CHORE PROGRESS BAR ── */
+    .chore-summary {
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .chore-summary.emma { background: var(--emma-light); }
+    .chore-summary.liam { background: var(--liam-light); }
+    .chore-summary-text { font-size: 13px; font-weight: 800; flex: 1; }
+    .chore-summary.emma .chore-summary-text { color: var(--emma); }
+    .chore-summary.liam .chore-summary-text { color: var(--liam); }
+    .chore-pct { font-family: 'Baloo 2', cursive; font-size: 22px; font-weight: 800; }
+    .chore-summary.emma .chore-pct { color: var(--emma); }
+    .chore-summary.liam .chore-pct { color: var(--liam); }
+
+    /* ── HISTORY ── */
+    .tx-list { background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1.5px solid var(--border); }
+    .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-label { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+    .tx-date { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+    .tx-amount { font-family: 'Baloo 2', cursive; font-size: 17px; font-weight: 800; }
+    .tx-amount.pos { color: #52B788; }
+    .tx-amount.neg { color: #E05C5C; }
+
+    .history-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .summary-card { background: var(--surface); border-radius: 14px; padding: 14px; border: 1.5px solid var(--border); text-align: center; }
+    .summary-card-label { font-size: 10px; font-weight: 900; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .summary-card-amount { font-family: 'Baloo 2', cursive; font-size: 20px; font-weight: 800; }
+    .summary-card-amount.in { color: #52B788; }
+    .summary-card-amount.out { color: #E05C5C; }
+
+    /* ── ADD GOAL / CHORE BTN ── */
+    .dashed-btn {
+      width: 100%; padding: 14px; border-radius: var(--radius);
+      border: 2px dashed var(--border); background: none;
+      font-family: var(--font); font-size: 14px; font-weight: 800;
+      color: var(--text-muted); cursor: pointer; margin-bottom: 16px;
+      transition: all .2s;
+    }
+    .dashed-btn:hover { border-color: #ccc; color: #666; }
+
+    /* ── RESET CHORES ── */
+    .reset-btn { display: block; margin: 12px auto 0; background: none; border: none; font-family: var(--font); font-size: 12px; color: #ccc; font-weight: 800; cursor: pointer; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state { text-align: center; padding: 40px 20px; }
+    .empty-emoji { font-size: 52px; margin-bottom: 12px; display: block; }
+    .empty-title { font-size: 18px; font-weight: 900; color: #ccc; margin-bottom: 6px; }
+    .empty-sub { font-size: 13px; color: #ddd; font-weight: 700; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 200; align-items: flex-end; justify-content: center;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay.open { display: flex; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-sheet {
+      background: var(--surface); border-radius: 28px 28px 0 0; padding: 28px 24px;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      width: 100%; max-width: 430px;
+      animation: slideUp .25s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-handle { width: 36px; height: 4px; background: #E0E0E0; border-radius: 2px; margin: 0 auto 20px; }
+    .modal-title { font-family: 'Baloo 2', cursive; font-size: 22px; font-weight: 800; margin-bottom: 18px; color: var(--text); }
+    .modal-input {
+      width: 100%; padding: 14px; border-radius: 12px; border: 2px solid var(--border);
+      font-family: var(--font); font-size: 16px; font-weight: 700; color: var(--text);
+      background: var(--bg); margin-bottom: 12px; outline: none; transition: border-color .2s;
+    }
+    .modal-input:focus { border-color: #bbb; }
+    .modal-hint { font-size: 12px; color: var(--text-muted); font-weight: 700; margin-bottom: 16px; }
+    .emoji-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .emoji-option {
+      width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--border);
+      background: var(--bg); font-size: 20px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: all .15s;
+    }
+    .emoji-option.selected { border-color: var(--emma); background: var(--emma-light); }
+    .emoji-option.selected.liam-mode { border-color: var(--liam); background: var(--liam-light); }
+    .modal-btns { display: flex; gap: 10px; }
+    .modal-cancel {
+      flex: 1; padding: 14px; border-radius: 14px; border: 2px solid var(--border);
+      background: none; font-family: var(--font); font-size: 15px; font-weight: 800;
+      color: var(--text-muted); cursor: pointer;
+    }
+    .modal-confirm {
+      flex: 2; padding: 14px; border-radius: 14px; border: none;
+      font-family: var(--font); font-size: 15px; font-weight: 800; color: #fff; cursor: pointer;
+      transition: transform .15s;
+    }
+    .modal-confirm:active { transform: scale(0.97); }
+    .modal-confirm.emma { background: linear-gradient(135deg, var(--emma), #FF8FAC); }
+    .modal-confirm.liam { background: linear-gradient(135deg, #3BBFB6, var(--liam)); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #2D2D2D; color: #fff; padding: 12px 22px; border-radius: 50px;
+      font-size: 13px; font-weight: 800; white-space: nowrap; z-index: 300;
+      opacity: 0; transition: all .3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── INSTALL BANNER ── */
+    #install-banner {
+      display: none; background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff; padding: 14px 18px; align-items: center; gap: 12px;
+      font-size: 13px; font-weight: 700;
+    }
+    #install-banner.show { display: flex; }
+    #install-btn { margin-left: auto; background: rgba(255,255,255,0.25); border: none; color: #fff; padding: 6px 14px; border-radius: 20px; font-family: var(--font); font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    #dismiss-banner { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 18px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<div id="install-banner">
+  <span>📲</span>
+  <span>Install PiggyBank on your home screen!</span>
+  <button id="install-btn">Install</button>
+  <button id="dismiss-banner">✕</button>
+</div>
+
+<div id="app">
+
+  <!-- ═══ HOME PAGE ═══ -->
+  <div class="page active" id="page-home">
+    <div class="page-header">
+      <h1>PiggyBank 🐷</h1>
+      <p>Keep saving, keep growing!</p>
+    </div>
+
+    <div class="kid-switcher" id="home-switcher">
+      <button class="kid-btn active" data-kid="0" onclick="switchKid('home',0)">👧 Emma</button>
+      <button class="kid-btn" data-kid="1" onclick="switchKid('home',1)">👦 Liam</button>
+    </div>
+
+    <div class="balance-card emma" id="home-balance-card">
+      <span class="balance-piggy" id="home-piggy">🐷</span>
+      <div class="balance-label">Total savings</div>
+      <div class="balance-amount" id="home-balance">kr 0.00</div>
+      <div class="balance-name" id="home-name">Emma's bank</div>
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn add-btn" id="home-add-btn" onclick="openModal('add')">
+        <span class="btn-icon">💰</span>Add Money
+      </button>
+      <button class="action-btn withdraw-btn" onclick="openModal('withdraw')">
+        <span class="btn-icon">↑</span>Withdraw
+      </button>
+    </div>
+
+    <div class="section-title">Active Goals</div>
+    <div id="home-goals"></div>
+  </div>
+
+  <!-- ═══ GOALS PAGE ═══ -->
+  <div class="page" id="page-goals">
+    <div class="page-header">
+      <h1>Saving Goals 🎯</h1>
+      <p>Dream big, save smart</p>
+    </div>
+    <div class="kid-switcher" id="goals-switcher">
+      <button class="kid-btn active" data-kid="0" onclick="switchKid('goals',0)">👧 Emma</button>
+      <button class="kid-btn" data-kid="1" onclick="switchKid('goals',1)">👦 Liam</button>
+    </div>
+    <button class="dashed-btn" onclick="openModal('goal')">+ New Saving Goal</button>
+    <div id="goals-list"></div>
+  </div>
+
+  <!-- ═══ CHORES PAGE ═══ -->
+  <div class="page" id="page-chores">
+    <div class="page-header">
+      <h1>Chores 🧹</h1>
+      <p>Earn rewards for helping out</p>
+    </div>
+    <div class="kid-switcher" id="chores-switcher">
+      <button class="kid-btn active" data-kid="0" onclick="switchKid('chores',0)">👧 Emma</button>
+      <button class="kid-btn" data-kid="1" onclick="switchKid('chores',1)">👦 Liam</button>
+    </div>
+    <div id="chore-summary-bar"></div>
+    <button class="dashed-btn" onclick="openModal('chore')">+ Add Chore</button>
+    <div id="chores-list"></div>
+    <button class="reset-btn" id="reset-chores-btn" onclick="resetChores()" style="display:none">↺ Reset all chores</button>
+  </div>
+
+  <!-- ═══ HISTORY PAGE ═══ -->
+  <div class="page" id="page-history">
+    <div class="page-header">
+      <h1>History 📋</h1>
+      <p>Every coin tells a story</p>
+    </div>
+    <div class="kid-switcher" id="history-switcher">
+      <button class="kid-btn active" data-kid="0" onclick="switchKid('history',0)">👧 Emma</button>
+      <button class="kid-btn" data-kid="1" onclick="switchKid('history',1)">👦 Liam</button>
+    </div>
+    <div class="history-summary">
+      <div class="summary-card">
+        <div class="summary-card-label">Total In</div>
+        <div class="summary-card-amount in" id="history-in">kr 0.00</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-card-label">Total Out</div>
+        <div class="summary-card-amount out" id="history-out">kr 0.00</div>
+      </div>
+    </div>
+    <div id="history-list"></div>
+  </div>
+
+  <!-- ═══ TAB BAR ═══ -->
+  <nav class="tab-bar">
+    <button class="tab active" onclick="showPage('home',this)">
+      <span class="tab-icon">🐷</span>Home
+    </button>
+    <button class="tab" onclick="showPage('goals',this)">
+      <span class="tab-icon">🎯</span>Goals
+    </button>
+    <button class="tab" onclick="showPage('chores',this)">
+      <span class="tab-icon">🧹</span>Chores
+    </button>
+    <button class="tab" onclick="showPage('history',this)">
+      <span class="tab-icon">📋</span>History
+    </button>
+  </nav>
+</div>
+
+<!-- ═══ MODAL ═══ -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">Add Money</div>
+    <div id="modal-body"></div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-confirm emma" id="modal-confirm" onclick="confirmModal()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+const DEFAULT = {
+  activeKid: { home:0, goals:0, chores:0, history:0 },
+  kids: [
+    {
+      name:'Emma', icon:'👧', piggy:'🐷', theme:'emma',
+      balance:0, goals:[], transactions:[],
+      chores:[
+        {id:1, name:'Make the bed', reward:5, done:false},
+        {id:2, name:'Set the table', reward:3, done:false},
+        {id:3, name:'Tidy bedroom', reward:10, done:false},
+      ]
+    },
+    {
+      name:'Liam', icon:'👦', piggy:'🐖', theme:'liam',
+      balance:0, goals:[], transactions:[],
+      chores:[
+        {id:1, name:'Feed the cat', reward:5, done:false},
+        {id:2, name:'Take out trash', reward:8, done:false},
+        {id:3, name:'Help with dishes', reward:4, done:false},
+      ]
+    }
+  ]
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('piggybank_v2');
+    return s ? JSON.parse(s) : JSON.parse(JSON.stringify(DEFAULT));
+  } catch(e) { return JSON.parse(JSON.stringify(DEFAULT)); }
+}
+function saveState() {
+  try { localStorage.setItem('piggybank_v2', JSON.stringify(state)); } catch(e) {}
+}
+
+const fmt = n => 'kr ' + n.toFixed(2);
+const today = () => new Date().toLocaleDateString('sv-SE');
+
+// ── NAVIGATION ──
+function showPage(name, tabEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (tabEl) tabEl.classList.add('active');
+  renderAll();
+}
+
+// ── KID SWITCHER ──
+function switchKid(page, kid) {
+  state.activeKid[page] = kid;
+  document.querySelectorAll(`#${page}-switcher .kid-btn`).forEach(b => {
+    b.classList.toggle('active', +b.dataset.kid === kid);
+  });
+  renderAll();
+}
+
+// ── RENDER ALL ──
+function renderAll() {
+  renderHome(); renderGoals(); renderChores(); renderHistory();
+}
+
+// ── HOME ──
+function renderHome() {
+  const k = state.activeKid.home;
+  const kid = state.kids[k];
+  document.getElementById('home-balance-card').className = 'balance-card ' + kid.theme;
+  document.getElementById('home-piggy').textContent = kid.piggy;
+  document.getElementById('home-balance').textContent = fmt(kid.balance);
+  document.getElementById('home-name').textContent = kid.name + "'s bank";
+  const addBtn = document.getElementById('home-add-btn');
+  addBtn.className = 'action-btn add-btn' + (k===1?' liam-theme':'');
+
+  const activeGoals = kid.goals.filter(g => g.saved < g.target);
+  const el = document.getElementById('home-goals');
+  if (!activeGoals.length) {
+    el.innerHTML = `<div class="empty-state"><span class="empty-emoji">🌟</span><div class="empty-title">No active goals</div><div class="empty-sub">Add a goal in the Goals tab!</div></div>`;
+    return;
+  }
+  el.innerHTML = activeGoals.slice(0,2).map(g => goalCardHTML(g, kid.theme)).join('');
+}
+
+function goalCardHTML(g, theme, showDelete=false) {
+  const pct = Math.min(100, Math.round(g.saved / g.target * 100));
+  const done = g.saved >= g.target;
+  return `<div class="goal-card">
+    <div class="goal-top">
+      <div class="goal-name">${g.emoji} ${g.name} ${done?'✅':''}</div>
+      ${showDelete?`<button class="goal-delete" onclick="deleteGoal(${g.id})">✕</button>`:''}
+    </div>
+    <div class="goal-meta">${fmt(g.saved)} of ${fmt(g.target)}</div>
+    <div class="progress-track"><div class="progress-fill ${theme}" style="width:${pct}%"></div></div>
+    <div class="goal-footer">
+      <span>${pct}% saved</span>
+      ${done?`<span class="goal-complete">🎉 Goal reached!</span>`:`<span>${fmt(g.target-g.saved)} to go</span>`}
+    </div>
+  </div>`;
+}
+
+// ── GOALS ──
+function renderGoals() {
+  const k = state.activeKid.goals;
+  const kid = state.kids[k];
+  const el = document.getElementById('goals-list');
+  if (!kid.goals.length) {
+    el.innerHTML = `<div class="empty-state"><span class="empty-emoji">🎯</span><div class="empty-title">No goals yet!</div><div class="empty-sub">Add something ${kid.name} is saving for.</div></div>`;
+    return;
+  }
+  el.innerHTML = kid.goals.map(g => goalCardHTML(g, kid.theme, true)).join('');
+}
+
+function deleteGoal(id) {
+  const k = state.activeKid.goals;
+  state.kids[k].goals = state.kids[k].goals.filter(g => g.id !== id);
+  saveState(); renderAll();
+}
+
+// ── CHORES ──
+function renderChores() {
+  const k = state.activeKid.chores;
+  const kid = state.kids[k];
+  const done = kid.chores.filter(c=>c.done).length;
+  const total = kid.chores.length;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  const summaryEl = document.getElementById('chore-summary-bar');
+  if (total > 0) {
+    summaryEl.innerHTML = `<div class="chore-summary ${kid.theme}">
+      <div>
+        <div class="chore-summary-text">${done} of ${total} done this week</div>
+        <div class="progress-track" style="margin-top:6px;margin-bottom:0">
+          <div class="progress-fill ${kid.theme}" style="width:${pct}%"></div>
+        </div>
+      </div>
+      <div class="chore-pct">${pct}%</div>
+    </div>`;
+  } else summaryEl.innerHTML = '';
+
+  const el = document.getElementById('chores-list');
+  if (!kid.chores.length) {
+    el.innerHTML = `<div class="empty-state"><span class="empty-emoji">🌈</span><div class="empty-title">No chores yet!</div><div class="empty-sub">Add chores for ${kid.name} to earn rewards.</div></div>`;
+    document.getElementById('reset-chores-btn').style.display='none';
+    return;
+  }
+  el.innerHTML = kid.chores.map(c => `
+    <div class="chore-card ${c.done?'done':''}">
+      <div class="chore-info">
+        <div class="chore-name ${c.done?'done':''}">${c.name}</div>
+        <div class="chore-reward">Reward: ${fmt(c.reward)}</div>
+      </div>
+      <button class="chore-done-btn ${c.done?'completed':''}" onclick="markChore(${c.id})" ${c.done?'disabled':''}>
+        ${c.done?'✓ Done!':'Mark done'}
+      </button>
+    </div>`).join('');
+  document.getElementById('reset-chores-btn').style.display = done>0?'block':'none';
+}
+
+function markChore(id) {
+  const k = state.activeKid.chores;
+  const kid = state.kids[k];
+  const chore = kid.chores.find(c=>c.id===id);
+  if (!chore || chore.done) return;
+  chore.done = true;
+  kid.balance += chore.reward;
+  kid.transactions.unshift({ id:Date.now(), label:'🧹 '+chore.name, amount:chore.reward, date:today() });
+  const g = kid.goals.find(g=>g.saved<g.target);
+  if (g) g.saved = Math.min(g.target, g.saved+chore.reward);
+  saveState(); renderAll();
+  showToast(kid.name+' earned '+fmt(chore.reward)+' 🎉');
+}
+
+function resetChores() {
+  const k = state.activeKid.chores;
+  state.kids[k].chores.forEach(c=>c.done=false);
+  saveState(); renderAll();
+  showToast('Chores reset for the week!');
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const k = state.activeKid.history;
+  const kid = state.kids[k];
+  const txs = kid.transactions;
+  const totalIn = txs.filter(t=>t.amount>0).reduce((s,t)=>s+t.amount,0);
+  const totalOut = txs.filter(t=>t.amount<0).reduce((s,t)=>s+t.amount,0);
+  document.getElementById('history-in').textContent = '+'+fmt(totalIn);
+  document.getElementById('history-out').textContent = fmt(totalOut);
+
+  const el = document.getElementById('history-list');
+  if (!txs.length) {
+    el.innerHTML = `<div class="empty-state"><span class="empty-emoji">📭</span><div class="empty-title">No transactions yet</div><div class="empty-sub">Add money or complete chores!</div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="tx-list">${txs.map(t=>`
+    <div class="tx-item">
+      <div><div class="tx-label">${t.label}</div><div class="tx-date">${t.date}</div></div>
+      <div class="tx-amount ${t.amount>=0?'pos':'neg'}">${t.amount>=0?'+':''}${fmt(t.amount)}</div>
+    </div>`).join('')}</div>`;
+}
+
+// ── MODAL ──
+let modalType = null;
+let modalKid = 0;
+let selectedEmoji = '🎯';
+const EMOJIS = ['🎯','🚲','🎮','📚','🏖️','🧸','👟','🎨','🎵','⭐','🏆','🍭'];
+
+function openModal(type) {
+  modalType = type;
+  const pageMap = {add:'home',withdraw:'home',goal:'goals',chore:'chores'};
+  modalKid = state.activeKid[pageMap[type]];
+  const kid = state.kids[modalKid];
+
+  const titles = {add:'Add Money 💰',withdraw:'Withdraw ↑',goal:'New Goal 🎯',chore:'New Chore 🧹'};
+  const confirms = {add:'Add',withdraw:'Withdraw',goal:'Create Goal',chore:'Add Chore'};
+  document.getElementById('modal-title').textContent = titles[type];
+  const confirmBtn = document.getElementById('modal-confirm');
+  confirmBtn.textContent = confirms[type];
+  confirmBtn.className = 'modal-confirm ' + kid.theme;
+
+  let body = '';
+  if (type==='add'||type==='withdraw') {
+    body = `<input class="modal-input" id="m-amount" type="number" inputmode="decimal" placeholder="Amount (kr)" min="0" step="0.50" />
+            <input class="modal-input" id="m-label" type="text" placeholder="${type==='add'?'Note (e.g. Birthday money)':'Note (e.g. Bought ice cream)'}" />
+            ${type==='withdraw'?`<div class="modal-hint">Available: ${fmt(kid.balance)}</div>`:''}`;
+  } else if (type==='goal') {
+    selectedEmoji='🎯';
+    body = `<input class="modal-input" id="m-name" type="text" placeholder="Goal name (e.g. New bike)" />
+            <input class="modal-input" id="m-target" type="number" inputmode="decimal" placeholder="Target amount (kr)" min="1" />
+            <div class="modal-hint">Choose an icon</div>
+            <div class="emoji-grid">${EMOJIS.map(e=>`<button class="emoji-option ${e===selectedEmoji?'selected':''}${modalKid===1?' liam-mode':''}" onclick="selectEmoji('${e}',this)">${e}</button>`).join('')}</div>`;
+  } else if (type==='chore') {
+    body = `<input class="modal-input" id="m-name" type="text" placeholder="Chore name (e.g. Vacuum living room)" />
+            <input class="modal-input" id="m-reward" type="number" inputmode="decimal" placeholder="Reward (kr)" min="0" step="0.50" />`;
+  }
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(()=>{ const f=document.querySelector('.modal-input'); if(f) f.focus(); },300);
+}
+
+function selectEmoji(e, btn) {
+  selectedEmoji = e;
+  document.querySelectorAll('.emoji-option').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function handleOverlayClick(e) { if(e.target===document.getElementById('modal-overlay')) closeModal(); }
+
+function confirmModal() {
+  const kid = state.kids[modalKid];
+  if (modalType==='add') {
+    const amt = parseFloat(document.getElementById('m-amount').value);
+    const lbl = document.getElementById('m-label').value.trim()||'Money added';
+    if (!amt||amt<=0) return shake();
+    kid.balance += amt;
+    kid.transactions.unshift({id:Date.now(),label:'💰 '+lbl,amount:amt,date:today()});
+    const g = kid.goals.find(g=>g.saved<g.target);
+    if(g) g.saved=Math.min(g.target,g.saved+amt);
+    showToast('Added '+fmt(amt)+' to '+kid.name+'\s bank! 🐷');
+  } else if (modalType==='withdraw') {
+    const amt = parseFloat(document.getElementById('m-amount').value);
+    const lbl = document.getElementById('m-label').value.trim()||'Withdrawal';
+    if (!amt||amt<=0||amt>kid.balance) { showToast('Not enough savings! 🙈'); return; }
+    kid.balance -= amt;
+    kid.transactions.unshift({id:Date.now(),label:'↑ '+lbl,amount:-amt,date:today()});
+    showToast(fmt(amt)+' withdrawn from '+kid.name+'\'s bank.');
+  } else if (modalType==='goal') {
+    const name = document.getElementById('m-name').value.trim();
+    const target = parseFloat(document.getElementById('m-target').value);
+    if (!name||!target||target<=0) return shake();
+    kid.goals.push({id:Date.now(),name,target,saved:0,emoji:selectedEmoji});
+    showToast('Goal "'+name+'" created! 🎯');
+  } else if (modalType==='chore') {
+    const name = document.getElementById('m-name').value.trim();
+    const reward = parseFloat(document.getElementById('m-reward').value);
+    if (!name||!reward||reward<0) return shake();
+    kid.chores.push({id:Date.now(),name,reward,done:false});
+    showToast('New chore added for '+kid.name+'! 🧹');
+  }
+  saveState(); closeModal(); renderAll();
+}
+
+function shake() {
+  const sheet = document.querySelector('.modal-sheet');
+  sheet.style.transform='translateX(-8px)';
+  setTimeout(()=>sheet.style.transform='translateX(8px)',80);
+  setTimeout(()=>sheet.style.transform='',160);
+}
+
+// ── TOAST ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── PWA INSTALL ──
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome==='accepted') document.getElementById('install-banner').classList.remove('show');
+  deferredPrompt = null;
+});
+document.getElementById('dismiss-banner').addEventListener('click',()=>{
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+// ── INIT ──
+renderAll();
+</script>
+
+<!-- PWA SERVICE WORKER REGISTRATION -->
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+
+</body>
+</html>
